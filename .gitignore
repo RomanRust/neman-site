@@ -1,0 +1,6 @@
+/dist/
+/preview/
+/tilda/
+/*.zip
+/node_modules/
+/.env*
