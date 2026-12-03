@@ -80,17 +80,167 @@
       });
     }
 
+    const photoDialog = dialogs.get('nm-photo-estimate');
+    if (photoDialog) initializePhotoEstimate(root.querySelectorAll('[data-estimate-photo]'), photoDialog);
     const comparison = root.querySelector('#nm-comparison');
     if (comparison) initializeComparison(comparison);
+  }
+
+  function isMobileDevice() {
+    return navigator.userAgentData?.mobile === true ||
+      /Android|iPhone|iPad|iPod|Windows Phone/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  function initializePhotoEstimate(inputs, dialog) {
+    const limit = Number(dialog.dataset.photoLimit);
+    const list = dialog.querySelector('[data-photo-list]');
+    const item = dialog.querySelector('[data-photo-item]');
+    const count = dialog.querySelector('[data-photo-count]');
+    const status = dialog.querySelector('[data-photo-status]');
+    const more = dialog.querySelector('[data-more-photos]');
+    const share = dialog.querySelector('[data-share-photo]');
+    const form = dialog.querySelector('[data-photo-request]');
+    const submit = form?.querySelector('[type=submit]');
+    const requestStatus = form?.querySelector('[data-photo-request-status]');
+    const photos = [];
+    const mobile = isMobileDevice();
+    let activeRequest;
+
+    function showMessage(element, message) {
+      element.textContent = message;
+      element.hidden = !message;
+    }
+
+    function updateControls() {
+      const files = photos.map(photo => photo.file);
+      const sending = Boolean(activeRequest);
+      count.textContent = `Добавлено ${files.length} из ${limit} фото`;
+      list.hidden = !files.length;
+      more.disabled = sending || files.length>=limit;
+      share.disabled = sending;
+      share.hidden = !files.length || typeof navigator.share!=='function' || !navigator.canShare?.({files});
+      if (submit) submit.disabled = sending || !files.length;
+      for (const [index, photo] of photos.entries()) {
+        photo.remove.disabled = sending;
+        photo.remove.setAttribute('aria-label',`Удалить фото ${index+1}`);
+      }
+    }
+
+    function addPhoto(file) {
+      const node = item.content.firstElementChild.cloneNode(true);
+      const preview = node.querySelector('img');
+      const remove = node.querySelector('[data-remove-photo]');
+      const photo = {file,url:URL.createObjectURL(file),remove};
+      preview.alt = file.name;
+      preview.addEventListener('error', () => {
+        preview.hidden = true;
+        node.querySelector('span').hidden = false;
+      }, {once:true});
+      preview.src = photo.url;
+      remove.addEventListener('click', () => {
+        const index = photos.indexOf(photo);
+        photos.splice(index,1);
+        URL.revokeObjectURL(photo.url);
+        node.remove();
+        showMessage(status,'');
+        updateControls();
+        (photos[index]?.remove || photos[index-1]?.remove || more).focus();
+      });
+      photos.push(photo);
+      list.append(node);
+    }
+
+    function clearPhotos() {
+      for (const photo of photos) URL.revokeObjectURL(photo.url);
+      photos.length = 0;
+      list.replaceChildren();
+      updateControls();
+    }
+
+    for (const input of [...inputs,more]) {
+      if (mobile) input.setAttribute('capture','environment');
+      else input.multiple = true;
+      input.addEventListener('change', () => {
+        const files = [...input.files];
+        input.value = '';
+        if (!files.length || activeRequest) return;
+        const images = files.filter(file => file.size && (file.type.startsWith('image/') ||
+          (!file.type && /\.(avif|bmp|gif|heic|heif|jpe?g|png|tiff?|webp)$/i.test(file.name))));
+        const available = limit-photos.length;
+        for (const image of images.slice(0,available)) addPhoto(image);
+        const message = images.length>available?`Можно добавить не более ${limit} фото.`:
+          images.length===files.length?'':images.length?'Добавлены только непустые изображения.':'Выберите непустые файлы с изображениями.';
+        showMessage(status,message);
+        if (requestStatus) showMessage(requestStatus,'');
+        updateControls();
+        if (!dialog.open) dialog.showModal();
+      });
+    }
+
+    share.addEventListener('click', async () => {
+      if (!photos.length || activeRequest) return;
+      try {
+        await navigator.share({files:photos.map(photo => photo.file)});
+      } catch (error) {
+        if (error.name !== 'AbortError' && dialog.open) {
+          showMessage(status,'Откройте нужный чат и прикрепите фотографии вручную.');
+        }
+      }
+    });
+
+    form?.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (activeRequest || !photos.length) return;
+      const body = new FormData(form);
+      for (const {file} of photos) body.append('photos',file);
+      const request = new AbortController();
+      activeRequest = request;
+      const timeout = setTimeout(() => request.abort(),60000);
+      showMessage(requestStatus,'Отправляем фотографии…');
+      updateControls();
+      try {
+        const result = await fetch(form.action,{method:'POST',body,signal:request.signal});
+        const response = await result.json();
+        if (activeRequest!==request) return;
+        if (!result.ok || !response.id) {
+          showMessage(requestStatus,response.message || 'Не удалось отправить заявку. Попробуйте ещё раз.');
+          return;
+        }
+        clearPhotos();
+        form.reset();
+        showMessage(status,'');
+        showMessage(requestStatus,'Заявка с фотографиями принята.');
+        form.dispatchEvent(new CustomEvent('neman:photo-request-sent',{bubbles:true}));
+      } catch {
+        if (activeRequest===request) showMessage(requestStatus,'Не удалось отправить заявку. Попробуйте ещё раз.');
+      } finally {
+        clearTimeout(timeout);
+        if (activeRequest===request) {
+          activeRequest = undefined;
+          updateControls();
+        }
+      }
+    });
+
+    dialog.addEventListener('close', () => {
+      activeRequest?.abort();
+      activeRequest = undefined;
+      clearPhotos();
+      showMessage(status,'');
+      if (form) {
+        form.reset();
+        showMessage(requestStatus,'');
+      }
+    });
+    updateControls();
   }
 
   function initializeComparison(panel) {
     const range = panel.querySelector('input');
     const before = panel.querySelector('.nm-car-before');
     const coarsePointer = matchMedia('(any-pointer: coarse) and (not (any-pointer: fine))');
-    const mobileDevice = navigator.userAgentData?.mobile === true ||
-      /Android|iPhone|iPad|iPod|Windows Phone/i.test(navigator.userAgent) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const mobileDevice = isMobileDevice();
     const allowComparison = () => !mobileDevice && !(navigator.maxTouchPoints > 0 && coarsePointer.matches);
     let beforeImage;
     let activePointer = null;

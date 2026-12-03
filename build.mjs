@@ -2,6 +2,7 @@ import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chineseService, contact, promotions, services, supportedAirSuspension } from './content.mjs';
+import { photoLimit } from './photo-requests.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const src = path.join(root, 'src');
@@ -51,6 +52,9 @@ const formatPrice = value => {
 const link = (href,label,className='',symbol='') => `<a${className?' class="'+className+'"':''} href="${esc(href)}">${symbol?icon(symbol):''}${esc(label)}</a>`;
 const action = (id,label,className='nm-button nm-primary',symbol='')=>`<button class="${className}" type="button" data-open="${esc(id)}">${symbol?icon(symbol):''}${esc(label)}</button>`;
 const callback = () => action('nm-callback','Заказать звонок','nm-button nm-primary','phone');
+const photoPicker = (label,style,marker) => `<label class="nm-button ${style} nm-photo-picker">${esc(label)}
+  <input type="file" accept="image/*" class="ym-disable-keys" ${marker}></label>`;
+const photoEstimate = () => photoPicker('Оценить по фото','nm-hero-outline','id="photo-estimate" data-estimate-photo');
 const outline = 'nm-button nm-outline';
 const frame = (title,srcUrl) => `<iframe title="${esc(title)}" src="${esc(srcUrl)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>`;
 const heading = (title,description='') => `<div class="nm-section-head"><h2>${esc(title)}</h2>${description?`<p>${esc(description)}</p>`:''}</div>`;
@@ -72,6 +76,7 @@ function priceGroups(service, asQuickView = false) {
 function renderer(mode, fromRoute = '/') {
   const isTilda = mode==='tilda';
   const isPortable = mode==='portable';
+  const estimateEndpoint = isPortable||isTilda?'':'/api/photo-estimates';
   const url = raw => {
     if ((!isPortable&&!isTilda)||!raw.startsWith('/')) return raw;
     const hashIndex = raw.indexOf('#');
@@ -102,9 +107,37 @@ function renderer(mode, fromRoute = '/') {
     <a class="nm-button nm-primary" data-envybox href="https://neman96.ru/">Открыть форму</a>${link(contact.tel,contact.phone,outline,'phone')}
     </div><p class="nm-fine">${link(contact.agreement,'Условия обработки данных')}</p>`}</div></div></dialog>`;
   const breadcrumbs = name => `<nav class="nm-crumbs" aria-label="Путь к странице">${link(url('/'),'Главная')}<span aria-hidden="true">/</span><span>${esc(name)}</span></nav>`;
-  const photoStrip = ()=>`<section class="nm-photo-strip" id="estimate" aria-labelledby="nm-estimate-title"><div class="nm-container nm-photo-inner">
-    <span class="nm-photo-icon">${icon('photo-scan')}</span><div class="nm-strip-copy"><h2 id="nm-estimate-title">Оценка ремонта по фото</h2><p>Отправьте фотографии в удобном мессенджере.</p></div>${channels()}
-  </div></section>`;
+  const photoStrip = (hasPicker=true)=>{
+    const channel = hasPicker?'через сайт':link(url('/#photo-estimate'),'через сайт','nm-estimate-link');
+    const description = estimateEndpoint?`Отправьте фото ${channel} или в удобном мессенджере.`:'Отправьте фотографии в удобном мессенджере.';
+    return `<section class="nm-photo-strip" id="estimate" aria-labelledby="nm-estimate-title"><div class="nm-container nm-photo-inner">
+      <span class="nm-photo-icon">${icon('photo-scan')}</span><div class="nm-strip-copy"><h2 id="nm-estimate-title">Оценка ремонта по фото</h2>
+      <p>${description}</p></div>${channels()}
+    </div></section>${hasPicker?photoEstimateDialog():''}`;
+  };
+  const photoEstimateDialog = ()=>`<dialog class="nm-dialog" id="nm-photo-estimate" aria-labelledby="nm-photo-estimate-title" data-photo-limit="${photoLimit}">
+    <div class="nm-dialog-frame"><header class="nm-dialog-head"><h2 id="nm-photo-estimate-title">Оценка ремонта по фото</h2>
+      <button type="button" class="nm-icon-button" data-close aria-label="Закрыть">${icon('x')}</button></header>
+      <div class="nm-dialog-body">
+        <p class="nm-photo-count" data-photo-count aria-live="polite"></p>
+        <p data-photo-status role="status" hidden></p>
+        <ul class="nm-photo-list ym-hide-content" data-photo-list aria-label="Выбранные фотографии" hidden></ul>
+        <template data-photo-item><li class="nm-photo-thumb">
+          <img alt="" decoding="async"><span hidden>Предпросмотр недоступен</span>
+          <button type="button" class="nm-photo-remove" data-remove-photo>${icon('x')}</button>
+        </li></template>
+        <div class="nm-actions nm-photo-transfer">
+          <button type="button" class="nm-button nm-primary" data-share-photo hidden>Поделиться фото</button>
+          ${photoPicker('Добавить ещё фото','nm-outline','data-more-photos')}
+        </div>
+        ${estimateEndpoint?`<form class="nm-photo-form ym-disable-submit" action="${estimateEndpoint}" method="post" enctype="multipart/form-data" data-photo-request>
+          <label>Номер телефона<input type="tel" name="phone" maxlength="32" autocomplete="tel" class="ym-disable-keys" required></label>
+          <button type="submit" class="nm-button nm-primary" disabled>Отправить с сайта</button>
+          <p data-photo-request-status role="status" hidden></p>
+        </form>`:''}
+        <p>Фото также можно отправить в мессенджере.</p>${channels()}
+      </div>
+    </div></dialog>`;
   const pageTitle = (title,{description='',symbol,featured=Boolean(symbol)}={})=>`<section class="nm-page-title${featured?' nm-page-title-featured':''}"><div class="nm-container">
     ${breadcrumbs(title)}<div class="nm-page-title-row"><div><h1>${esc(title)}</h1>${description?`<p>${esc(description)}</p>`:''}</div>
     ${symbol?`<span class="nm-page-title-symbol">${icon(symbol)}</span>`:''}</div>
@@ -130,7 +163,7 @@ function renderer(mode, fromRoute = '/') {
       ${link(url(contactRoute),contact.address,'nm-hero-location','map-pin')}
       <h1 id="nm-home-title">Автосервис<br>полного цикла</h1>
       <p>СТО в Екатеринбурге. Кузовной и механический<br> ремонт, диагностика и плановое ТО.</p>
-      <div class="nm-actions">${callback()}${link('#estimate','Оценить по фото','nm-button nm-hero-outline')}</div>
+      <div class="nm-actions">${callback()}${photoEstimate()}</div>
     </div></div>
     <div id="nm-comparison" class="nm-comparison" data-before="${asset('hero-before.webp')}">
       ${img('hero-after.webp','Чистая серебристая BMW после ремонта','nm-car-after','width="1536" height="1024" fetchpriority="high" draggable="false"')}
@@ -160,7 +193,7 @@ function renderer(mode, fromRoute = '/') {
   const catalog = ()=>pageTitle('Услуги и цены',{description:'Прайс СТО «НЕМАН» в Екатеринбурге.',featured:true})+
     sect(`${chineseBanner()}<nav class="nm-category-nav" aria-label="Категории услуг">${link('#body-services',categoryName.body,outline)}${link('#mechanic-services',categoryName.mechanic,outline)}</nav>
       ${['body','mechanic'].map(cat=>`<section class="nm-catalog-category nm-${cat}" id="${cat}-services">${heading(categoryName[cat])}<div class="nm-catalog-grid">${services.filter(s=>s.category===cat).map(card).join('')}</div></section>`).join('')}`,'nm-paper')+
-    photoStrip()+services.map(priceDialog).join('');
+    photoStrip(false)+services.map(priceDialog).join('');
 
   const chinesePage = ()=>`<section class="nm-sub-hero nm-chinese-hero"><div class="nm-container">
     ${breadcrumbs(chineseService.name)}
@@ -180,7 +213,7 @@ function renderer(mode, fromRoute = '/') {
         }).join('')}</div></article>`).join('')}</div>
     </div></section>
     ${sect(`<div class="nm-section-row nm-chinese-contact">${heading('Как уточнить стоимость и записаться','Назовите марку, модель, год выпуска и пробег. Если есть неисправность, опишите, когда она проявляется, или отправьте фото повреждения.')}${link(url(catalogRoute),'Общий прайс автосервиса',outline,'receipt')}</div>`)}
-    ${photoStrip()}`;
+    ${photoStrip(false)}`;
 
   const bodyMap = () => {
     const zones = priceData.zones;
@@ -195,7 +228,7 @@ function renderer(mode, fromRoute = '/') {
     <nav class="nm-crumbs" aria-label="Путь к услуге">${link(url('/'),'Главная')}<span aria-hidden="true">/</span>${link(url(catalogRoute),'Услуги и цены')}<span aria-hidden="true">/</span><span>${esc(service.name)}</span></nav>
     <div class="nm-sub-inner"><div class="nm-sub-copy"><h1>${esc(service.name)}</h1>
     <p>${esc(service.description)}</p>
-    <div class="nm-actions">${link('#prices','Смотреть цены','nm-button nm-primary','receipt')}${link('#estimate','Оценить по фото','nm-button nm-hero-outline')}</div></div>
+    <div class="nm-actions">${link('#prices','Смотреть цены','nm-button nm-primary','receipt')}${photoEstimate()}</div></div>
     <div class="nm-sub-image">${img(service.asset+'.webp','', '', 'fetchpriority="high"')}</div></div>
   </div></section>
   ${sect(trust(),'nm-trust-section')}
@@ -221,7 +254,7 @@ function renderer(mode, fromRoute = '/') {
     <section class="nm-contact-card nm-map" id="map"><h2>Схема проезда</h2><p>${esc(contact.address)}</p>
     <div class="nm-embed" id="nm-map-content"></div>
     <div class="nm-actions"><button class="nm-button nm-outline" data-embed="nm-map-content" data-src="${esc(contact.mapWidget)}" data-title="Карта проезда к автосервису НЕМАН" type="button">${icon('map-pin')}Показать карту</button>${link(contact.map,'Открыть в Яндекс Картах',outline)}</div></section>
-    </div>`,'nm-paper')+photoStrip();
+    </div>`,'nm-paper')+photoStrip(false);
   const reviews = ()=>pageTitle('Отзывы клиентов',{description:'Читайте отзывы о работе автосервиса на Флампе.',symbol:'message-circle'})+sect(`
     <div class="nm-actions">${link(contact.flamp,'Все отзывы на Флампе','nm-button nm-primary','message-circle')}${link(contact.flampReview,'Оставить отзыв',outline)}</div>
     <div class="nm-review-frame">${frame('Отзывы об автосервисе НЕМАН на Флампе',contact.flampWidget)}</div>`,'nm-paper');

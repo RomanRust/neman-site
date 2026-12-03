@@ -57,7 +57,8 @@
 >
   <path stroke="none" d="M0 0h24v24H0z" fill="none" />
   <path d="M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2m4 -14h6m-6 4h6m-2 4h2" />
-</svg>Смотреть цены</a><a class="nm-button nm-hero-outline" href="#estimate">Оценить по фото</a></div></div>
+</svg>Смотреть цены</a><label class="nm-button nm-hero-outline nm-photo-picker">Оценить по фото
+  <input type="file" accept="image/*" class="ym-disable-keys" id="photo-estimate" data-estimate-photo></label></div></div>
     <div class="nm-sub-image"><img src="../../assets/engine.webp" alt="" fetchpriority="high"></div></div>
   </div></section>
   <section class="nm-section nm-trust-section"><div class="nm-container"><div class="nm-trust"><div class="nm-trust-main"><svg aria-hidden="true" focusable="false"
@@ -138,7 +139,7 @@
 
   <section class="nm-section nm-paper"><div class="nm-container"><div class="nm-section-head"><h2>Другие услуги</h2></div><ul class="nm-related-list"><li><a href="../remont-pnevmopodveski/index.html">Ремонт пневмоподвески</a></li><li><a href="../remont-khodovoj-chasti/index.html">Ремонт ходовой части</a></li><li><a href="../remont-korobki-peredach/index.html">Ремонт МКПП и АКПП</a></li><li><a href="../remont-i-zamena-korobok-dsg/index.html">Ремонт и замена коробок DSG</a></li><li><a href="../tekhnicheskoe-obsluzhivanie-avtomobilya/index.html">Техническое обслуживание</a></li><li><a href="../3d-razval-skhozhdenie/index.html">3D развал-схождение</a></li><li><a href="../shinomontazh/index.html">Шиномонтаж</a></li><li><a href="../diagnostika-i-avtoelektrika/index.html">Диагностика и ремонт автоэлектрики</a></li></ul></div></section>
   <section class="nm-photo-strip" id="estimate" aria-labelledby="nm-estimate-title"><div class="nm-container nm-photo-inner">
-    <span class="nm-photo-icon"><svg aria-hidden="true" focusable="false"
+      <span class="nm-photo-icon"><svg aria-hidden="true" focusable="false"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
   height="24"
@@ -158,7 +159,8 @@
   <path d="M17 3h2a2 2 0 0 1 2 2v2" />
   <path d="M17 21h2a2 2 0 0 0 2 -2v-2" />
 </svg>
-</span><div class="nm-strip-copy"><h2 id="nm-estimate-title">Оценка ремонта по фото</h2><p>Отправьте фотографии в удобном мессенджере.</p></div><div class="nm-channels"><a class="nm-button nm-outline" href="https://t.me/NemanEkbService_bot"><svg aria-hidden="true" focusable="false"
+</span><div class="nm-strip-copy"><h2 id="nm-estimate-title">Оценка ремонта по фото</h2>
+      <p>Отправьте фотографии в удобном мессенджере.</p></div><div class="nm-channels"><a class="nm-button nm-outline" href="https://t.me/NemanEkbService_bot"><svg aria-hidden="true" focusable="false"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
   height="24"
@@ -202,7 +204,99 @@
   <path stroke="none" d="M0 0h24v24H0z" fill="none" />
   <path d="M3 20l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235 -7.615 4.215 -11.574 2.293l-4.7 1" />
 </svg>MAX</a></div>
-  </div></section></main><footer class="nm-footer"><div class="nm-container">
+    </div></section><dialog class="nm-dialog" id="nm-photo-estimate" aria-labelledby="nm-photo-estimate-title" data-photo-limit="10">
+    <div class="nm-dialog-frame"><header class="nm-dialog-head"><h2 id="nm-photo-estimate-title">Оценка ремонта по фото</h2>
+      <button type="button" class="nm-icon-button" data-close aria-label="Закрыть"><svg aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-x"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M18 6l-12 12" />
+  <path d="M6 6l12 12" />
+</svg></button></header>
+      <div class="nm-dialog-body">
+        <p class="nm-photo-count" data-photo-count aria-live="polite"></p>
+        <p data-photo-status role="status" hidden></p>
+        <ul class="nm-photo-list ym-hide-content" data-photo-list aria-label="Выбранные фотографии" hidden></ul>
+        <template data-photo-item><li class="nm-photo-thumb">
+          <img alt="" decoding="async"><span hidden>Предпросмотр недоступен</span>
+          <button type="button" class="nm-photo-remove" data-remove-photo><svg aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-x"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M18 6l-12 12" />
+  <path d="M6 6l12 12" />
+</svg></button>
+        </li></template>
+        <div class="nm-actions nm-photo-transfer">
+          <button type="button" class="nm-button nm-primary" data-share-photo hidden>Поделиться фото</button>
+          <label class="nm-button nm-outline nm-photo-picker">Добавить ещё фото
+  <input type="file" accept="image/*" class="ym-disable-keys" data-more-photos></label>
+        </div>
+
+        <p>Фото также можно отправить в мессенджере.</p><div class="nm-channels"><a class="nm-button nm-outline" href="https://t.me/NemanEkbService_bot"><svg aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-brand-telegram"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M15 10l-4 4l6 6l4 -16l-18 7l4 2l2 6l3 -4" />
+</svg>Telegram</a><a class="nm-button nm-outline" href="https://wa.me/79193756400"><svg aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-brand-whatsapp"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M3 21l1.65 -3.8a9 9 0 1 1 3.4 2.9l-5.05 .9" />
+  <path d="M9 10a.5 .5 0 0 0 1 0v-1a.5 .5 0 0 0 -1 0v1a5 5 0 0 0 5 5h1a.5 .5 0 0 0 0 -1h-1a.5 .5 0 0 0 0 1" />
+</svg>WhatsApp</a><a class="nm-button nm-outline" href="https://max.ru/u/f9LHodD0cOJ6kAdET9kl-6Nt7bwzyi29HErz7mQBNWojZgvoU7DXGL-TMWI"><svg aria-hidden="true" focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-message-circle"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M3 20l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235 -7.615 4.215 -11.574 2.293l-4.7 1" />
+</svg>MAX</a></div>
+      </div>
+    </div></dialog></main><footer class="nm-footer"><div class="nm-container">
     <div class="nm-footer-main"><div><h2>Как нас найти</h2><p>Екатеринбург, ул. Кислородная, 8Л</p><a class="nm-inline" href="../../kontaktyi-i-shema-proezda/index.html#map"><svg aria-hidden="true" focusable="false"
   xmlns="http://www.w3.org/2000/svg"
   width="24"

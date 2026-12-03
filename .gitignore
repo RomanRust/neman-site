@@ -1,6 +1,7 @@
 /dist/
 /preview/
 /tilda/
+/photo-requests/
 /*.zip
 /node_modules/
 /.env*
