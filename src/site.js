@@ -100,6 +100,8 @@
     const status = dialog.querySelector('[data-photo-status]');
     const more = dialog.querySelector('[data-more-photos]');
     const share = dialog.querySelector('[data-share-photo]');
+    const phone = dialog.querySelector('[data-photo-phone]');
+    const copy = dialog.querySelector('[data-copy-estimate-message]');
     const form = dialog.querySelector('[data-photo-request]');
     const submit = form?.querySelector('[type=submit]');
     const requestStatus = form?.querySelector('[data-photo-request-status]');
@@ -112,6 +114,16 @@
       element.hidden = !message;
     }
 
+    function messageWithPhone() {
+      const number = phone.value.trim();
+      if (!/^\+?[0-9]{7,15}$/.test(number.replace(/[\s().-]/g,''))) {
+        showMessage(status,'Укажите номер телефона для связи.');
+        phone.focus();
+        return null;
+      }
+      return `Здравствуйте! Нужна оценка ремонта по фото. Мой номер ${number}.`;
+    }
+
     function updateControls() {
       const files = photos.map(photo => photo.file);
       const sending = Boolean(activeRequest);
@@ -120,6 +132,7 @@
       more.disabled = sending || files.length>=limit;
       share.disabled = sending;
       share.hidden = !files.length || typeof navigator.share!=='function' || !navigator.canShare?.({files});
+      if (copy) copy.hidden = !share.hidden || !navigator.clipboard?.writeText;
       if (submit) submit.disabled = sending || !files.length;
       for (const [index, photo] of photos.entries()) {
         photo.remove.disabled = sending;
@@ -180,12 +193,26 @@
 
     share.addEventListener('click', async () => {
       if (!photos.length || activeRequest) return;
+      const text = phone.value.trim()?messageWithPhone():'';
+      if (text===null) return;
       try {
-        await navigator.share({files:photos.map(photo => photo.file)});
+        await navigator.share({files:photos.map(photo => photo.file),...(text?{text}:{})});
       } catch (error) {
         if (error.name !== 'AbortError' && dialog.open) {
+          if (copy && navigator.clipboard?.writeText) copy.hidden = false;
           showMessage(status,'Откройте нужный чат и прикрепите фотографии вручную.');
         }
+      }
+    });
+
+    copy?.addEventListener('click', async () => {
+      const message = messageWithPhone();
+      if (!message) return;
+      try {
+        await navigator.clipboard.writeText(message);
+        if (dialog.open) showMessage(status,'Вставьте сообщение в чат и прикрепите фотографии.');
+      } catch {
+        if (dialog.open) showMessage(status,'Укажите номер вручную в выбранном чате.');
       }
     });
 
@@ -231,7 +258,7 @@
       if (form) {
         form.reset();
         showMessage(requestStatus,'');
-      }
+      } else phone.value = '';
     });
     updateControls();
   }

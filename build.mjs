@@ -1,4 +1,5 @@
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chineseService, contact, promotions, services, supportedAirSuspension } from './content.mjs';
@@ -34,6 +35,7 @@ const inlineAssets = new Map(buildTilda?await Promise.all([...assetNames].map(as
 ])):[]);
 const css = await readFile(path.join(src,'styles.css'),'utf8');
 const js = await readFile(path.join(src,'site.js'),'utf8');
+const scriptVersion = createHash('sha256').update(js).digest('hex').slice(0,12);
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const icon = name => icons.get(name);
@@ -115,6 +117,7 @@ function renderer(mode, fromRoute = '/') {
       <p>${description}</p></div>${channels()}
     </div></section>${hasPicker?photoEstimateDialog():''}`;
   };
+  const photoPhoneField = '<label>Номер телефона<input type="tel" name="phone" maxlength="32" autocomplete="tel" class="ym-disable-keys" data-photo-phone required></label>';
   const photoEstimateDialog = ()=>`<dialog class="nm-dialog" id="nm-photo-estimate" aria-labelledby="nm-photo-estimate-title" data-photo-limit="${photoLimit}">
     <div class="nm-dialog-frame"><header class="nm-dialog-head"><h2 id="nm-photo-estimate-title">Оценка ремонта по фото</h2>
       <button type="button" class="nm-icon-button" data-close aria-label="Закрыть">${icon('x')}</button></header>
@@ -131,10 +134,12 @@ function renderer(mode, fromRoute = '/') {
           ${photoPicker('Добавить ещё фото','nm-outline','data-more-photos')}
         </div>
         ${estimateEndpoint?`<form class="nm-photo-form ym-disable-submit" action="${estimateEndpoint}" method="post" enctype="multipart/form-data" data-photo-request>
-          <label>Номер телефона<input type="tel" name="phone" maxlength="32" autocomplete="tel" class="ym-disable-keys" required></label>
+          ${photoPhoneField}
           <button type="submit" class="nm-button nm-primary" disabled>Отправить с сайта</button>
           <p data-photo-request-status role="status" hidden></p>
-        </form>`:''}
+        </form>`:`<div class="nm-photo-form">${photoPhoneField}
+          <button type="button" class="nm-button nm-outline" data-copy-estimate-message hidden>Скопировать сообщение</button>
+        </div>`}
         <p>Фото также можно отправить в мессенджере.</p>${channels()}
       </div>
     </div></dialog>`;
@@ -320,7 +325,7 @@ const document = (page,body,staticFile)=>`<!doctype html>
 <title>${esc(page.title||page.name+' — '+brand)}</title><meta name="description" content="${esc(page.description||'')}">
 ${headSearch(page)}
 <meta name="theme-color" content="#172439"><link rel="icon" href="${staticFile('assets/logo.svg')}" type="image/svg+xml">
-<link rel="stylesheet" href="${staticFile('styles.css')}"><script src="${staticFile('site.js')}" defer></script></head><body>${body}</body></html>`;
+<link rel="stylesheet" href="${staticFile('styles.css')}"><script src="${staticFile('site.js')}${buildPortable?'?v='+scriptVersion:''}" defer></script></head><body>${body}</body></html>`;
 const writePage = page => {
   const output = buildPortable?renderer('portable',page.route):preview;
   const view = output.pages.find(item=>item.route===page.route)??{...page,render:output.notFound};
