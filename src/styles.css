@@ -342,10 +342,10 @@ body:has(> #neman-root){margin:0}
 .nm-photo-remove:hover{background:var(--nm-paper)}
 #neman-root .nm-photo-remove:focus-visible{outline-offset:-3px}
 .nm-photo-transfer{margin-bottom:14px}
-.nm-photo-form{display:grid;justify-items:start;gap:10px;padding-block:12px;margin-bottom:12px;border-block:1px solid var(--nm-line)}
-.nm-photo-form label{display:grid;gap:4px;width:100%;font-size:.92rem;font-weight:650}
-#neman-root .nm-photo-form input{width:100%;padding:7px 10px;border:1px solid #98a6b5;border-radius:6px;color:inherit;background:#fff}
-#neman-root .nm-photo-form button:disabled{opacity:.55;cursor:not-allowed}
+.nm-request-form{display:grid;justify-items:start;gap:10px;padding-block:12px;margin-bottom:12px;border-block:1px solid var(--nm-line)}
+.nm-request-form label{display:grid;gap:4px;width:100%;font-size:.92rem;font-weight:650}
+#neman-root .nm-request-form input{width:100%;padding:7px 10px;border:1px solid #738196;border-radius:6px;color:inherit;background:#fff}
+#neman-root .nm-request-form button:disabled{opacity:.55;cursor:not-allowed}
 .nm-icon-button{align-self:flex-start;border:1px solid var(--nm-line);border-radius:6px;background:#fff;color:var(--nm-ink);width:42px;height:42px;display:grid;place-items:center;cursor:pointer;flex:none}
 .nm-icon-button:hover{background:var(--nm-paper)}
 .nm-callback-notice{background:var(--nm-blue);padding:8px;border-radius:5px}

@@ -3,7 +3,7 @@
 <title>Шиномонтаж в Екатеринбурге — СТО «НЕМАН»</title><meta name="description" content="Снимаем, моем, перебортовываем, балансируем и устанавливаем колёса. В прайсе указана стоимость за комплект из четырёх колёс.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#172439"><link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../styles.css"><script src="../../site.js?v=f67c21682e7e" defer></script></head><body><div id="neman-root" class="neman-site" data-home-url="../../index.html">
+<link rel="stylesheet" href="../../styles.css"><script src="../../site.js?v=109cb98722dc" defer></script></head><body><div id="neman-root" class="neman-site" data-home-url="../../index.html">
     <a class="nm-skip" href="#nm-main">К содержанию</a><header class="nm-header"><div class="nm-container nm-header-inner">
     <a class="nm-brand" href="../../index.html"><img src="../../assets/logo.svg" alt="НЕМАН" ><span>Автосервис полного цикла</span></a>
     <nav class="nm-nav" aria-label="Основное меню"><a href="../../uslugi-i-ceny/index.html" aria-current="page">Услуги и цены</a><a href="../../remont-geely-chery/index.html" class="nm-nav-featured">Geely и Chery</a><a href="../../akcii/index.html">Акции</a><a href="../../otzyvy/index.html">Отзывы</a><a href="../../kontaktyi-i-shema-proezda/index.html">Контакты</a></nav><a class="nm-phone" href="tel:+73433848550"><svg aria-hidden="true" focusable="false"
@@ -222,7 +222,7 @@
           <label class="nm-button nm-outline nm-photo-picker">Добавить ещё фото
   <input type="file" accept="image/*" class="ym-disable-keys" data-more-photos></label>
         </div>
-        <div class="nm-photo-form"><label>Номер телефона<input type="tel" name="phone" maxlength="32" autocomplete="tel" class="ym-disable-keys" data-photo-phone required></label>
+        <div class="nm-request-form"><label>Номер телефона<input type="tel" name="phone" maxlength="32" autocomplete="tel" class="ym-disable-keys" data-photo-phone required></label>
           <button type="button" class="nm-button nm-outline" data-copy-estimate-message hidden>Скопировать сообщение</button>
         </div>
         <p>Фото также можно отправить в мессенджере.</p><div class="nm-channels"><a class="nm-button nm-outline" href="https://t.me/NemanEkbService_bot"><svg aria-hidden="true" focusable="false"
@@ -334,8 +334,14 @@
   <path d="M18 6l-12 12" />
   <path d="M6 6l12 12" />
 </svg></button></header>
-    <div class="nm-dialog-body"><p>Позвоните нам или напишите в Telegram.</p>
-    <div class="nm-actions"><a class="nm-button nm-primary" href="tel:+73433848550"><svg aria-hidden="true" focusable="false"
+    <div class="nm-dialog-body">
+      <p>Укажите номер и отправьте готовое сообщение в WhatsApp автосервиса.</p>
+      <form class="nm-request-form ym-disable-submit" method="post" data-callback-form data-callback-whatsapp="https://wa.me/79193756400">
+        <label>Номер телефона<input type="tel" name="phone" maxlength="32" autocomplete="tel" class="ym-disable-keys" required></label>
+        <button type="submit" class="nm-button nm-primary" disabled>Продолжить в WhatsApp</button>
+        <p data-callback-form-status role="status" hidden></p>
+      </form>
+      <div class="nm-actions"><a class="nm-button nm-outline" href="tel:+73433848550"><svg aria-hidden="true" focusable="false"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
   height="24"
@@ -363,4 +369,8 @@
 >
   <path stroke="none" d="M0 0h24v24H0z" fill="none" />
   <path d="M15 10l-4 4l6 6l4 -16l-18 7l4 2l2 6l3 -4" />
-</svg>Telegram</a></div></div></div></dialog></div></body></html>
+</svg>Telegram</a>
+
+      </div>
+
+    </div></div></dialog></div></body></html>

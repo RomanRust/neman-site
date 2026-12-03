@@ -2,6 +2,7 @@
 /preview/
 /tilda/
 /photo-requests/
+/callback-requests/
 /*.zip
 /node_modules/
 /.env*

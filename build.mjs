@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chineseService, contact, promotions, services, supportedAirSuspension } from './content.mjs';
-import { photoLimit } from './photo-requests.mjs';
+import { photoLimit } from './request-inbox.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const src = path.join(root, 'src');
@@ -58,6 +58,7 @@ const photoPicker = (label,style,marker) => `<label class="nm-button ${style} nm
   <input type="file" accept="image/*" class="ym-disable-keys" ${marker}></label>`;
 const photoEstimate = () => photoPicker('Оценить по фото','nm-hero-outline','id="photo-estimate" data-estimate-photo');
 const outline = 'nm-button nm-outline';
+const phoneField = (attribute='') => `<label>Номер телефона<input type="tel" name="phone" maxlength="32" autocomplete="tel" class="ym-disable-keys"${attribute?' '+attribute:''} required></label>`;
 const frame = (title,srcUrl) => `<iframe title="${esc(title)}" src="${esc(srcUrl)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>`;
 const heading = (title,description='') => `<div class="nm-section-head"><h2>${esc(title)}</h2>${description?`<p>${esc(description)}</p>`:''}</div>`;
 const sect = (content,extra='') => `<section class="nm-section ${extra}"><div class="nm-container">${content}</div></section>`;
@@ -79,6 +80,7 @@ function renderer(mode, fromRoute = '/') {
   const isTilda = mode==='tilda';
   const isPortable = mode==='portable';
   const estimateEndpoint = isPortable||isTilda?'':'/api/photo-estimates';
+  const callbackEndpoint = isPortable||isTilda?'':'/api/callback-requests';
   const url = raw => {
     if ((!isPortable&&!isTilda)||!raw.startsWith('/')) return raw;
     const hashIndex = raw.indexOf('#');
@@ -102,12 +104,18 @@ function renderer(mode, fromRoute = '/') {
   </div></footer>`;
   const callbackDialog = ()=>`<dialog class="nm-dialog" id="nm-callback" aria-labelledby="nm-callback-title">
     <div class="nm-dialog-frame"><header class="nm-dialog-head"><h2 id="nm-callback-title">Обратный звонок</h2><button type="button" class="nm-icon-button" data-close aria-label="Закрыть">${icon('x')}</button></header>
-    <div class="nm-dialog-body">${isPortable?`<p>Позвоните нам или напишите в Telegram.</p>
-    <div class="nm-actions">${link(contact.tel,contact.phone,'nm-button nm-primary','phone')}${link(contact.telegram,'Telegram',outline,'brand-telegram')}</div>`:
-    `<p>Позвоните нам или откройте форму обратного звонка на сайте автосервиса.</p>
-    <p class="nm-callback-notice" data-callback-status hidden role="status"></p><div class="nm-actions">
-    <a class="nm-button nm-primary" data-envybox href="https://neman96.ru/">Открыть форму</a>${link(contact.tel,contact.phone,outline,'phone')}
-    </div><p class="nm-fine">${link(contact.agreement,'Условия обработки данных')}</p>`}</div></div></dialog>`;
+    <div class="nm-dialog-body">
+      <p>${callbackEndpoint?'Оставьте номер, чтобы автосервис мог вам перезвонить.':'Укажите номер и отправьте готовое сообщение в WhatsApp автосервиса.'}</p>
+      <form class="nm-request-form ym-disable-submit" method="post" data-callback-form${callbackEndpoint?` action="${callbackEndpoint}" enctype="multipart/form-data"`:` data-callback-whatsapp="${esc(contact.whatsapp)}"`}>
+        ${phoneField()}
+        <button type="submit" class="nm-button nm-primary" disabled>${callbackEndpoint?'Оставить номер':'Продолжить в WhatsApp'}</button>
+        <p data-callback-form-status role="status" hidden></p>
+      </form>
+      <div class="nm-actions">${link(contact.tel,contact.phone,outline,'phone')}${link(contact.telegram,'Telegram',outline,'brand-telegram')}
+        ${callbackEndpoint?`<a class="${outline}" data-envybox hidden href="https://neman96.ru/">Перезвоните мне сейчас</a>`:''}
+      </div>
+      ${callbackEndpoint?`<p class="nm-callback-notice" data-callback-status hidden role="status"></p><p class="nm-fine">${link(contact.agreement,'Условия обработки данных')}</p>`:''}
+    </div></div></dialog>`;
   const breadcrumbs = name => `<nav class="nm-crumbs" aria-label="Путь к странице">${link(url('/'),'Главная')}<span aria-hidden="true">/</span><span>${esc(name)}</span></nav>`;
   const photoStrip = (hasPicker=true)=>{
     const channel = hasPicker?'через сайт':link(url('/#photo-estimate'),'через сайт','nm-estimate-link');
@@ -117,7 +125,6 @@ function renderer(mode, fromRoute = '/') {
       <p>${description}</p></div>${channels()}
     </div></section>${hasPicker?photoEstimateDialog():''}`;
   };
-  const photoPhoneField = '<label>Номер телефона<input type="tel" name="phone" maxlength="32" autocomplete="tel" class="ym-disable-keys" data-photo-phone required></label>';
   const photoEstimateDialog = ()=>`<dialog class="nm-dialog" id="nm-photo-estimate" aria-labelledby="nm-photo-estimate-title" data-photo-limit="${photoLimit}">
     <div class="nm-dialog-frame"><header class="nm-dialog-head"><h2 id="nm-photo-estimate-title">Оценка ремонта по фото</h2>
       <button type="button" class="nm-icon-button" data-close aria-label="Закрыть">${icon('x')}</button></header>
@@ -133,11 +140,11 @@ function renderer(mode, fromRoute = '/') {
           <button type="button" class="nm-button nm-primary" data-share-photo hidden>Поделиться фото</button>
           ${photoPicker('Добавить ещё фото','nm-outline','data-more-photos')}
         </div>
-        ${estimateEndpoint?`<form class="nm-photo-form ym-disable-submit" action="${estimateEndpoint}" method="post" enctype="multipart/form-data" data-photo-request>
-          ${photoPhoneField}
+        ${estimateEndpoint?`<form class="nm-request-form ym-disable-submit" action="${estimateEndpoint}" method="post" enctype="multipart/form-data" data-photo-request>
+          ${phoneField('data-photo-phone')}
           <button type="submit" class="nm-button nm-primary" disabled>Отправить с сайта</button>
           <p data-photo-request-status role="status" hidden></p>
-        </form>`:`<div class="nm-photo-form">${photoPhoneField}
+        </form>`:`<div class="nm-request-form">${phoneField('data-photo-phone')}
           <button type="button" class="nm-button nm-outline" data-copy-estimate-message hidden>Скопировать сообщение</button>
         </div>`}
         <p>Фото также можно отправить в мессенджере.</p>${channels()}

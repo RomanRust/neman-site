@@ -4,6 +4,9 @@
     if (!root || root.dataset.initialized) return;
     root.dataset.initialized = 'true';
     const dialogs = new Map([...root.querySelectorAll('dialog[id]')].map(dialog => [dialog.id, dialog]));
+    const usesOriginalDomain = /^(?:www\.)?neman96\.ru$/i.test(location.hostname);
+    const callbackProvider = root.querySelector('[data-envybox]');
+    if (callbackProvider && usesOriginalDomain) callbackProvider.hidden = false;
 
     root.addEventListener('click', event => {
       const target = event.target;
@@ -15,7 +18,7 @@
       const embed = target.closest('[data-embed]');
       if (embed) openEmbed(embed);
       const provider = target.closest('[data-envybox]');
-      if (provider && /^(?:www\.)?neman96\.ru$/i.test(location.hostname)) {
+      if (provider && usesOriginalDomain) {
         event.preventDefault();
         openCallbackProvider(provider);
       }
@@ -80,10 +83,69 @@
       });
     }
 
+    const callbackForm = root.querySelector('[data-callback-form]');
+    if (callbackForm) initializeCallbackForm(callbackForm);
     const photoDialog = dialogs.get('nm-photo-estimate');
     if (photoDialog) initializePhotoEstimate(root.querySelectorAll('[data-estimate-photo]'), photoDialog);
     const comparison = root.querySelector('#nm-comparison');
     if (comparison) initializeComparison(comparison);
+  }
+
+  function showMessage(element, message) {
+    element.textContent = message;
+    element.hidden = !message;
+  }
+
+  function isPhoneNumber(number) {
+    return /^\+?[0-9]{7,15}$/.test(number.replace(/[\s().-]/g,''));
+  }
+
+  function initializeCallbackForm(form) {
+    const phone = form.elements.namedItem('phone');
+    const submit = form.querySelector('[type=submit]');
+    const status = form.querySelector('[data-callback-form-status]');
+    const whatsapp = form.dataset.callbackWhatsapp;
+    const failureMessage = 'Не удалось отправить заявку. Попробуйте ещё раз.';
+    submit.disabled = false;
+
+    phone.addEventListener('input', () => showMessage(status,''));
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      const number = phone.value.trim();
+      if (!isPhoneNumber(number)) {
+        showMessage(status,'Укажите номер телефона, например +7 900 000-00-00.');
+        phone.focus();
+        return;
+      }
+
+      if (whatsapp) {
+        const chat = new URL(whatsapp);
+        chat.searchParams.set('text',`Здравствуйте! Перезвоните, пожалуйста, на номер ${number}.`);
+        window.location.assign(chat.href);
+        return;
+      }
+
+      const body = new FormData(form);
+      submit.disabled = true;
+      phone.readOnly = true;
+      showMessage(status,'Отправляем заявку…');
+      try {
+        const result = await fetch(form.action,{method:'POST',body,signal:AbortSignal.timeout(10000)});
+        const response = await result.json();
+        if (result.status!==201 || !response.id) {
+          showMessage(status,response.message || failureMessage);
+          return;
+        }
+        form.reset();
+        showMessage(status,'Заявка на обратный звонок принята.');
+      } catch {
+        showMessage(status,failureMessage);
+      } finally {
+        phone.readOnly = false;
+        submit.disabled = false;
+      }
+    });
   }
 
   function isMobileDevice() {
@@ -109,14 +171,9 @@
     const mobile = isMobileDevice();
     let activeRequest;
 
-    function showMessage(element, message) {
-      element.textContent = message;
-      element.hidden = !message;
-    }
-
     function messageWithPhone() {
       const number = phone.value.trim();
-      if (!/^\+?[0-9]{7,15}$/.test(number.replace(/[\s().-]/g,''))) {
+      if (!isPhoneNumber(number)) {
         showMessage(status,'Укажите номер телефона для связи.');
         phone.focus();
         return null;

@@ -3,7 +3,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { receivePhotoRequest } from './photo-requests.mjs';
+import { receiveRequest } from './request-inbox.mjs';
 
 const output = path.resolve(fileURLToPath(new URL('./dist/', import.meta.url)));
 const types = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8',
@@ -13,7 +13,8 @@ const port = Number(process.env.NEMAN_PREVIEW_PORT || 4177);
 createServer(async (req,res)=>{
   try {
     const route = decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
-    if (route==='/api/photo-estimates') return await receivePhotoRequest(req,res);
+    if (route==='/api/photo-estimates') return await receiveRequest(req,res,'photos');
+    if (route==='/api/callback-requests') return await receiveRequest(req,res,'callback');
     const target = path.resolve(output,'.'+route);
     if (target !== output && !target.startsWith(output+path.sep)) {
       res.writeHead(400).end();
